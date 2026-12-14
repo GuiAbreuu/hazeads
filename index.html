@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de Metas | Operação 30D</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f8;--card:#fff;--ink:#141c33;--mute:#56617a;--line:#d8deeb;--blue:#2b4bd8;--good:#08875d;--mid:#b86e00;--bad:#c9344c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1224;--card:#161d35;--ink:#eef1fb;--mute:#a3adc8;--line:#2b3557;--blue:#8098ff;--good:#3fd39b;--mid:#f5b54a;--bad:#ff7085}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:28px 16px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:19px;margin:0 0 4px}
+p{margin:0 0 16px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start;margin-top:22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;min-width:0}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:12px}
+label small{display:block;font-weight:400;color:var(--mute)}
+input,select{width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button{font:600 14px inherit;font-family:inherit;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:9px;padding:11px 14px;cursor:pointer}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--card)}
+.big{font-size:clamp(36px,8vw,56px);font-weight:800;line-height:1.1;color:var(--good);overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:18px}
+.grid div{border-top:2px solid var(--line);padding-top:8px}
+.grid span{display:block;font-size:13px;color:var(--mute)}
+.grid strong{font-size:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ruler{display:flex;height:12px;border-radius:9px;overflow:hidden;margin:26px 0 8px;position:relative}
+.wrap{position:relative}
+#pin{position:absolute;top:18px;width:4px;height:28px;margin-left:-2px;background:var(--ink);border-radius:4px;display:none}
+.legend{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}
+#verdict{margin:16px 0 0;font-weight:600;color:var(--ink)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:14px}
+th{text-align:left;font-size:13px;padding:0 4px 0 0}
+td{padding:0 0 0 6px}
+td.info{padding:4px 0 12px;font-size:12px;color:var(--mute)}
+#warning{color:var(--bad);font-weight:600}
+footer{font-size:12px;color:var(--mute)}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+@media(max-width:420px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Calculadora de metas</h1>
+<p>Saiba quanto pode pagar por cada venda no Meta Ads e se a sua campanha está dando lucro.</p>
+<div class="cols">
+
+<section>
+<h2>Seus números</h2>
+<p>Troque pelos valores da sua operação.</p>
+<label>Quanto você pode gastar no mês (R$)<small>Total que sai do bolso, já com impostos</small><input id="budget" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Plano que vai anunciar<select id="plan"><option value="m">Mensal</option><option value="t">Trimestral</option><option value="a">Anual</option></select></label>
+<label>Impostos da Meta (%)<small>12,15% no Brasil em 2026</small><input id="tax" type="number" inputmode="decimal" min="0" max="99" step="any"></label>
+<label>De cada 100 conversas, quantas compram?<input id="rate" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+<button id="reset">Restaurar exemplo</button>
+</section>
+
+<div>
+<section aria-live="polite">
+<h2>Pague no máximo por venda</h2>
+<p>Limite para não ter prejuízo na primeira venda. Compare com o custo no Gerenciador de Anúncios.</p>
+<div class="big" id="ideal">—</div>
+<p style="margin:8px 0 0;color:var(--ink)"><b>Este valor é o teto, não o ideal.</b> Pagando isso, o anúncio só se paga. Tente ficar em até <b id="rec"></b> por venda.</p>
+<p id="renew" style="margin:8px 0 0"></p>
+<p id="warning" role="status"></p>
+<div class="grid">
+<div><span>Orçamento diário na campanha</span><strong id="daily"></strong></div>
+<div><span>Máximo por conversa iniciada</span><strong id="lead"></strong></div>
+<div><span>Vendas para empatar no mês</span><strong id="sales"></strong></div>
+<div><span>Faturamento no empate</span><strong id="revenue"></strong></div>
+<div><span>Ganho se todos renovarem</span><strong id="next"></strong></div>
+</div>
+<p style="margin:18px 0 0"><button class="main" id="copy">Copiar minhas metas</button></p>
+</section>
+
+<section aria-live="polite">
+<h2>Sua campanha está dando lucro?</h2>
+<p>Preencha com o que aconteceu até agora.</p>
+<div class="two">
+<label>Valor gasto no Gerenciador (R$)<input id="spent" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Conversas recebidas<input id="conv" type="number" inputmode="numeric" min="0" step="1"></label>
+</div>
+<table style="margin-top:6px"><thead><tr><th>Plano</th><th>Valor (R$)</th><th>Custo (R$)</th><th>Vendas</th></tr></thead>
+<tbody>
+<tr><th scope="row">Mensal</th>
+<td><input id="price_m" aria-label="Valor do plano mensal" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="cost_m" aria-label="Custo do plano mensal" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="sold_m" aria-label="Vendas do plano mensal" type="number" inputmode="numeric" min="0" step="1"></td></tr>
+<tr><td colspan="4" class="info" id="info_m"></td></tr>
+<tr><th scope="row">Trimestral</th>
+<td><input id="price_t" aria-label="Valor do plano trimestral" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="cost_t" aria-label="Custo do plano trimestral" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="sold_t" aria-label="Vendas do plano trimestral" type="number" inputmode="numeric" min="0" step="1"></td></tr>
+<tr><td colspan="4" class="info" id="info_t"></td></tr>
+<tr><th scope="row">Anual</th>
+<td><input id="price_a" aria-label="Valor do plano anual" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="cost_a" aria-label="Custo do plano anual" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="sold_a" aria-label="Vendas do plano anual" type="number" inputmode="numeric" min="0" step="1"></td></tr>
+<tr><td colspan="4" class="info" id="info_a"></td></tr>
+</tbody></table>
+<p style="font-size:13px;margin:0">O valor e o custo de cada plano também alimentam as metas acima.</p>
+<div class="wrap">
+<div class="ruler"><i id="g" style="background:var(--good)"></i><i id="y" style="background:var(--mid)"></i><i style="background:var(--bad);flex:1"></i></div>
+<div id="pin"></div>
+</div>
+<div class="legend"><span>Recomendado: até <b id="lg"></b></span><span>Teto: <b id="lr"></b></span></div>
+<p id="verdict"></p>
+<p id="where" style="margin:8px 0 0"></p>
+<p style="margin:14px 0 0;font-size:13px"><b>Quando avaliar:</b> espere gastar pelo menos 2 vezes o teto por venda (<b id="wait"></b> no Gerenciador) antes de pausar ou aumentar a campanha. É uma regra prática, não uma garantia.</p>
+</section>
+</div>
+</div>
+<footer>Considera o custo de créditos informado em cada plano e a Meta como origem de todas as vendas. Não inclui taxas de pagamento, outros impostos nem despesas fixas, e as projeções não somam renovações. Os valores são estimativas, sem garantia de resultado. Confira a alíquota na sua fatura.</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const defaults={budget:900,plan:'m',price_m:110,cost_m:7,price_t:300,cost_t:21,price_a:1000,cost_a:84,tax:12.15,rate:10,spent:'',conv:'',sold_m:'',sold_t:'',sold_a:''};
+const REC=.9; // faixa recomendada: até 90% do teto
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const put=(id,v)=>$(id).textContent=v;
+let summary='';
+
+function calc(){
+  const raw={},v={};
+  for(const id in defaults){raw[id]=$(id).value;v[id]=id==='plan'?raw[id]:$(id).valueAsNumber}
+  try{localStorage.setItem('metas30d',JSON.stringify(raw))}catch(e){}
+  const {budget:b,tax,rate,spent,conv,plan}=v,t=v['price_'+plan],c=v['cost_'+plan];
+  const valid=[b,t,c,tax,rate].every(n=>Number.isFinite(n)&&n>=0)&&tax<100&&rate<=100;
+  const k=1-tax/100,margin=t-c,ok=valid&&margin>0;
+  const sales=ok&&b>0?Math.ceil(b/margin):0;
+  const top=ok?margin*k:0;
+
+  put('ideal',ok?money(top):'—');
+  put('rec',ok?money(top*REC):'—');
+  put('daily',valid?money(b*k/30):'—');
+  put('lead',ok&&rate>0?money(top*rate/100):'—');
+  put('sales',sales||'—');
+  put('revenue',sales?money(sales*t):'—');
+  put('next',sales?money(sales*margin):'—');
+  put('renew',ok?`O lucro vem das renovações: cada uma deixa ${money(margin)}, sem gasto com anúncio.`:'');
+  put('warning',!valid?'Preencha os campos com valores válidos.':margin<=0?'O preço precisa ser maior que o custo dos créditos.':'');
+  summary=ok?`Minhas metas no Meta Ads (plano ${$('plan').selectedOptions[0].text.toLowerCase()})\nOrçamento diário: ${money(b*k/30)}\nCusto por venda recomendado: até ${money(top*REC)}\nTeto por venda: ${money(top)}\nTeto por conversa: ${rate>0?money(top*rate/100):'—'}`:'';
+  $('copy').disabled=!summary;
+
+  for(const [p,months] of [['m',1],['t',3],['a',12]]){
+    const pr=v['price_'+p],m=pr-v['cost_'+p],full=v.price_m*months;
+    const off=months>1&&full>0&&pr>=0?Math.round((1-pr/full)*100):0;
+    put('info_'+p,m>0&&k>0?`${off>0?`${off}% de desconto. `:off<0?`${-off}% mais caro que o mensal. `:''}Teto por venda: ${money(m*k)}`:'Confira preço e custo.');
+  }
+
+  let count=0,earn=0,bad=false;
+  for(const p of ['m','t','a']){
+    const n=raw['sold_'+p]===''?0:v['sold_'+p],m=v['price_'+p]-v['cost_'+p];
+    if(!Number.isInteger(n)||n<0||(n>0&&!Number.isFinite(m))) bad=true;
+    else if(n>0){count+=n;earn+=n*m}
+  }
+  // com vendas, o teto é a média dos planos vendidos
+  const limit=count?earn/count*k:top, scale=limit>0?limit*1.35:1;
+  put('lg',limit>0?money(limit*REC):'—');
+  put('lr',limit>0?money(limit):'—');
+  put('wait',limit>0?money(limit*2):'—');
+  $('g').style.width=REC/1.35*100+'%';
+  $('y').style.width=(1-REC)/1.35*100+'%';
+
+  const pin=$('pin'),verdict=$('verdict'),where=$('where');
+  pin.style.display='none';
+  verdict.style.color='var(--mute)';
+  where.textContent='';
+  const answered=['sold_m','sold_t','sold_a'].some(id=>raw[id]!=='');
+  if(!valid||bad||!(limit>0)||!(spent>0)||!answered){
+    verdict.textContent='Informe o gasto e as vendas (coloque 0 se não vendeu) para ver o diagnóstico.';
+    return;
+  }
+  const result=earn-spent/k,real=count?spent/count:Infinity,early=spent<limit*2;
+  pin.style.display='block';
+  pin.style.left=Math.min(real/scale,1)*100+'%';
+  let color,text;
+  if(early){color='mute';text=`Ainda é cedo para decidir. ${count?`Custo por venda até agora: ${money(real)}.`:'Nenhuma venda até agora.'}`}
+  else if(!count){color='bad';text='Nenhuma venda depois de gastar duas vezes o teto. Revise a campanha antes de continuar.'}
+  else{
+    text=`Custo por venda: ${money(real)}. `;
+    if(result<-.005){color='bad';text+=`Faltam ${money(-result)} para empatar.`}
+    else if(real>limit*REC){color='mid';text+='Perto do teto: melhore antes de aumentar a verba.'}
+    else{color='good';text+=`Dentro do recomendado, com lucro de ${money(result)}. Aumente a verba aos poucos.`}
+  }
+  verdict.style.color=`var(--${color})`;
+  verdict.textContent=text;
+
+  if(Number.isInteger(conv)&&conv>0&&conv>=count&&rate>0){
+    const cost=spent/conv,close=count/conv*100,target=limit*rate/100;
+    const ad=cost>target,service=close<rate,paying=count>0&&result>=-.005;
+    where.textContent=`Conversa: ${money(cost)} (teto ${money(target)}). Fechamento: ${close.toLocaleString('pt-BR',{maximumFractionDigits:1})} de cada 100. `+
+      (paying?(ad||service?'A campanha está vendendo dentro do teto, então vale manter ativa. '+(ad&&service?'Conversa e fechamento têm espaço para melhorar, mas não é urgente.':ad?'A conversa está acima do previsto, mas o resultado compensa.':'O atendimento pode converter mais, mas o resultado já compensa.'):`Anúncio e atendimento estão dentro do esperado${close>=rate?`, com fechamento acima da meta de ${rate.toLocaleString('pt-BR')}%`:''}.`)
+      :(ad&&service?'Revise o anúncio e o atendimento.':ad?'A conversa está cara: teste outro criativo ou público.':service?'O ponto a melhorar é o atendimento: resposta rápida, oferta e retorno a quem não respondeu.':'Anúncio e atendimento estão dentro do esperado.'));
+  }else if(conv>0&&conv<count){
+    where.textContent='Há mais vendas que conversas. Confira os números.';
+  }
+}
+
+function fill(data){for(const id in defaults) $(id).value=data[id]??defaults[id]}
+let saved={};
+try{saved=JSON.parse(localStorage.getItem('metas30d'))||{}}catch(e){}
+fill(saved);
+for(const id in defaults) $(id).addEventListener('input',calc);
+$('reset').addEventListener('click',()=>{fill(defaults);calc()});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(summary);put('copy','Metas copiadas')}
+  catch(e){put('copy','Não foi possível copiar')}
+  setTimeout(()=>put('copy','Copiar minhas metas'),2000);
+});
+calc();
+</script>
+</body>
+</html>
