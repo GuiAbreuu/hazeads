@@ -46,6 +46,11 @@ table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:14px}
 th{text-align:left;font-size:13px;padding:0 4px 0 0}
 td{padding:0 0 0 6px}
 td.info{padding:4px 0 12px;font-size:12px;color:var(--mute)}
+td.info b{color:var(--ink);font-weight:600}
+td.info b.gain{color:var(--good)}
+.unit{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.unit span{display:block;font-size:13px;color:var(--mute)}
+.unit strong{font-size:26px;font-weight:800;color:var(--good);line-height:1.2}
 #warning{color:var(--bad);font-weight:600}
 footer{font-size:12px;color:var(--mute)}
 footer .by{display:block;margin-top:14px;color:#5f6b61}
@@ -66,6 +71,11 @@ footer .by b{color:var(--good)}
 <h2>Seus números</h2>
 <p>Troque pelos valores da sua operação.</p>
 <label>Quanto você pode gastar no mês (R$)<small>Total que sai do bolso, já com impostos</small><input id="budget" type="number" inputmode="decimal" min="0" step="any"></label>
+<div class="two">
+<label>Créditos comprados na recarga<input id="bought" type="number" inputmode="numeric" min="1" step="1"></label>
+<label>Valor pago pela recarga (R$)<input id="paid" type="number" inputmode="decimal" min="0" step="any"></label>
+</div>
+<div class="unit"><span>Custo unitário por crédito</span><strong id="unit">—</strong></div>
 <label>Plano que vai anunciar<select id="plan"><option value="m">Mensal</option><option value="t">Semestral</option><option value="a">Anual</option></select></label>
 <label>Impostos da Meta (%)<small>12,15% no Brasil em 2026</small><input id="tax" type="number" inputmode="decimal" min="0" max="99" step="any"></label>
 <label>De cada 100 conversas, quantas compram?<input id="rate" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
@@ -97,25 +107,25 @@ footer .by b{color:var(--good)}
 <label>Valor gasto no Gerenciador (R$)<input id="spent" type="number" inputmode="decimal" min="0" step="any"></label>
 <label>Conversas recebidas<input id="conv" type="number" inputmode="numeric" min="0" step="1"></label>
 </div>
-<table style="margin-top:6px"><thead><tr><th>Plano</th><th>Valor (R$)</th><th>Custo (R$)</th><th>Vendas</th></tr></thead>
+<table style="margin-top:6px"><thead><tr><th>Plano</th><th>Preço (R$)</th><th>Créditos usados</th><th>Vendas</th></tr></thead>
 <tbody>
 <tr><th scope="row">Mensal</th>
-<td><input id="price_m" aria-label="Valor do plano mensal" type="number" inputmode="decimal" min="0" step="any"></td>
-<td><input id="cost_m" aria-label="Custo do plano mensal" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="price_m" aria-label="Preço do plano mensal" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="cred_m" aria-label="Créditos usados no plano mensal" type="number" inputmode="decimal" min="0" step="any"></td>
 <td><input id="sold_m" aria-label="Vendas do plano mensal" type="number" inputmode="numeric" min="0" step="1"></td></tr>
 <tr><td colspan="4" class="info" id="info_m"></td></tr>
 <tr><th scope="row">Semestral</th>
-<td><input id="price_t" aria-label="Valor do plano Semestral" type="number" inputmode="decimal" min="0" step="any"></td>
-<td><input id="cost_t" aria-label="Custo do plano Semestral" type="number" inputmode="decimal" min="0" step="any"></td>
-<td><input id="sold_t" aria-label="Vendas do plano Semestral" type="number" inputmode="numeric" min="0" step="1"></td></tr>
+<td><input id="price_t" aria-label="Preço do plano semestral" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="cred_t" aria-label="Créditos usados no plano semestral" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="sold_t" aria-label="Vendas do plano semestral" type="number" inputmode="numeric" min="0" step="1"></td></tr>
 <tr><td colspan="4" class="info" id="info_t"></td></tr>
 <tr><th scope="row">Anual</th>
-<td><input id="price_a" aria-label="Valor do plano anual" type="number" inputmode="decimal" min="0" step="any"></td>
-<td><input id="cost_a" aria-label="Custo do plano anual" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="price_a" aria-label="Preço do plano anual" type="number" inputmode="decimal" min="0" step="any"></td>
+<td><input id="cred_a" aria-label="Créditos usados no plano anual" type="number" inputmode="decimal" min="0" step="any"></td>
 <td><input id="sold_a" aria-label="Vendas do plano anual" type="number" inputmode="numeric" min="0" step="1"></td></tr>
 <tr><td colspan="4" class="info" id="info_a"></td></tr>
 </tbody></table>
-<p style="font-size:13px;margin:0">O valor e o custo de cada plano também alimentam as metas acima.</p>
+<p style="font-size:13px;margin:0">O preço e os créditos de cada plano também alimentam as metas acima. O custo real vem do custo unitário do crédito.</p>
 <div class="wrap">
 <div class="ruler"><i id="g" style="background:var(--good)"></i><i id="y" style="background:var(--mid)"></i><i style="background:var(--bad);flex:1"></i></div>
 <div id="pin"></div>
@@ -127,12 +137,12 @@ footer .by b{color:var(--good)}
 </section>
 </div>
 </div>
-<footer>Considera o custo de créditos informado em cada plano e a Meta como origem de todas as vendas. Não inclui taxas de pagamento, outros impostos nem despesas fixas, e as projeções não somam renovações. Os valores são estimativas, sem garantia de resultado. Confira a alíquota na sua fatura.<span class="by">Ferramenta <b>Haze Ads</b> · Haze Net</span></footer>
+<footer>Considera o custo por crédito da sua recarga, os créditos usados em cada plano e a Meta como origem de todas as vendas. Não inclui taxas de pagamento, outros impostos nem despesas fixas, e as projeções não somam renovações. Os valores são estimativas, sem garantia de resultado. Confira a alíquota na sua fatura.<span class="by">Ferramenta <b>Haze Ads</b> · Haze Net</span></footer>
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-const defaults={budget:900,plan:'m',price_m:110,cost_m:7,price_t:300,cost_t:21,price_a:1000,cost_a:84,tax:12.15,rate:10,spent:'',conv:'',sold_m:'',sold_t:'',sold_a:''};
+const defaults={budget:900,plan:'m',bought:10,paid:70,price_m:110,cred_m:1,price_t:300,cred_t:5,price_a:1000,cred_a:10,tax:12.15,rate:10,spent:'',conv:'',sold_m:'',sold_t:'',sold_a:''};
 const REC=.9; // faixa recomendada: até 90% do teto
 const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const put=(id,v)=>$(id).textContent=v;
@@ -142,7 +152,11 @@ function calc(){
   const raw={},v={};
   for(const id in defaults){raw[id]=$(id).value;v[id]=id==='plan'?raw[id]:$(id).valueAsNumber}
   try{localStorage.setItem('metas30d',JSON.stringify(raw))}catch(e){}
-  const {budget:b,tax,rate,spent,conv,plan}=v,t=v['price_'+plan],c=v['cost_'+plan];
+  const {budget:b,tax,rate,spent,conv,plan,bought,paid}=v;
+  const unit=bought>0&&paid>=0?paid/bought:NaN;
+  const costOf=p=>v['cred_'+p]*unit;
+  const t=v['price_'+plan],c=costOf(plan);
+  put('unit',Number.isFinite(unit)?money(unit):'—');
   const valid=[b,t,c,tax,rate].every(n=>Number.isFinite(n)&&n>=0)&&tax<100&&rate<=100;
   const k=1-tax/100,margin=t-c,ok=valid&&margin>0;
   const sales=ok&&b>0?Math.ceil(b/margin):0;
@@ -156,19 +170,19 @@ function calc(){
   put('revenue',sales?money(sales*t):'—');
   put('next',sales?money(sales*margin):'—');
   put('renew',ok?`O lucro vem das renovações: cada uma deixa ${money(margin)}, sem gasto com anúncio.`:'');
-  put('warning',!valid?'Preencha os campos com valores válidos.':margin<=0?'O preço precisa ser maior que o custo dos créditos.':'');
+  put('warning',!valid?'Preencha os campos com valores válidos (créditos comprados maior que zero).':margin<=0?'O preço precisa ser maior que o custo dos créditos.':'');
   summary=ok?`Minhas metas no Meta Ads (plano ${$('plan').selectedOptions[0].text.toLowerCase()})\nOrçamento diário: ${money(b*k/30)}\nCusto por venda recomendado: até ${money(top*REC)}\nTeto por venda: ${money(top)}\nTeto por conversa: ${rate>0?money(top*rate/100):'—'}`:'';
   $('copy').disabled=!summary;
 
-  for(const [p,months] of [['m',1],['t',3],['a',12]]){
-    const pr=v['price_'+p],m=pr-v['cost_'+p],full=v.price_m*months;
+  for(const [p,months] of [['m',1],['t',6],['a',12]]){
+    const pr=v['price_'+p],cost=costOf(p),m=pr-cost,full=v.price_m*months;
     const off=months>1&&full>0&&pr>=0?Math.round((1-pr/full)*100):0;
-    put('info_'+p,m>0&&k>0?`${off>0?`${off}% de desconto. `:off<0?`${-off}% mais caro que o mensal. `:''}Teto por venda: ${money(m*k)}`:'Confira preço e custo.');
+    $('info_'+p).innerHTML=m>0&&k>0?`Custo real <b>${money(cost)}</b> · Margem <b class="gain">${money(m)}</b> · Teto por venda <b>${money(m*k)}</b>${off>0?` · ${off}% de desconto`:off<0?` · ${-off}% mais caro que o mensal`:''}`:'Confira o preço e os créditos usados.';
   }
 
   let count=0,earn=0,bad=false;
   for(const p of ['m','t','a']){
-    const n=raw['sold_'+p]===''?0:v['sold_'+p],m=v['price_'+p]-v['cost_'+p];
+    const n=raw['sold_'+p]===''?0:v['sold_'+p],m=v['price_'+p]-costOf(p);
     if(!Number.isInteger(n)||n<0||(n>0&&!Number.isFinite(m))) bad=true;
     else if(n>0){count+=n;earn+=n*m}
   }
